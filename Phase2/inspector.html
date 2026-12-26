@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SciFact · Evidence search</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f2;color:#192e32;font:16px/1.5 system-ui,sans-serif}
+main{width:min(1440px,94%);margin:0 auto;padding:24px 0 68px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #bdcac7;padding:0 0 17px;letter-spacing:1.2px;font-size:13px;color:#486267}
+header strong{color:#006e62}
+h1, h2, h3{font-family:Georgia,serif;margin:0;font-weight:normal}
+h1{font-size:clamp(32px,4vw,53px);letter-spacing:-1.4px;margin:25px 0 13px}
+form{display:flex;gap:10px}
+input,button,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+input{flex:1;min-width:0;font-size:18px;padding:14px 18px;border:1px solid #abbfbc;background:white;border-radius:6px}
+button{background:none;border:0;padding:0}
+#search{background:#066b60;color:white;border-radius:6px;font-weight:600;padding:12px 28px}
+#search:disabled{opacity:.6}
+#examples{display:flex;align-items:center;flex-wrap:wrap;gap:6px 21px;color:#496166;margin:11px 0 23px;font-size:14px}
+#examples button{color:#036659;border-bottom:1px dotted}
+#status{flex:1;font-size:15px}
+#controls{display:flex;align-items:center;gap:15px;padding:17px 0;border-top:1px solid #bdcac7}
+select{border:1px solid #bdcac7;padding:6px 12px;background:white;border-radius:4px}
+#lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:25px}
+.top{display:flex;align-items:baseline;justify-content:space-between;padding:0 0 8px;border-bottom:2px solid #24454b}
+h2{font-size:26px}
+small{font-size:14px;color:#51666a}
+.paper{text-align:left;width:100%;display:grid;grid-template-columns:35px 1fr;padding:15px 9px 16px 4px;border-bottom:1px solid #ccd5d0}
+.paper:hover{background:white}
+.num{font-family:Georgia;font-size:21px;color:#526c70}
+.paper strong{font-size:16px;font-weight:600;line-height:1.36}
+.paper small{display:block;margin-top:8px}
+.hit{background:#def1e6}
+.hit small{color:#006454;font-weight:bold}
+dialog{width:min(760px,95%);max-height:88vh;border:0;border-radius:8px;padding:28px 36px;color:inherit}
+dialog::backdrop{background:#09232a88}
+dialog button{float:right;color:#066b60;font-weight:600}
+h3{margin:18px 0 6px;font-size:26px;line-height:1.25}
+mark{background:#ffedaf;color:inherit}
+#abstract{line-height:1.72;white-space:pre-line}
+#rankdetail{color:#056658;font-variant-numeric:tabular-nums;font-weight:600}
+footer{font-size:14px;color:#556d71;margin-top:24px}
+@media(max-width:680px){form,#controls{flex-direction:column;align-items:stretch}header{font-size:11px}dialog{padding:20px}h1{line-height:1.18}}
+</style>
+<main>
+<header><strong>SCIFACT</strong><span>5,183 ABSTRACTS &nbsp; / &nbsp; TEAM 25</span></header>
+<h1>Find evidence for a scientific claim</h1>
+<form><input aria-label="Scientific claim" id="q" maxlength="1200" required placeholder="Enter an English claim"><button id="search">Search</button></form>
+<div id="examples">Try a development query</div>
+<div id="controls"><div id="status" role="status">Select a claim or enter your own to compare the top ten results.</div>
+<select id="view" aria-label="Ranking view"><option value="all">Compare all methods</option><option>BM25</option><option>MiniLM</option><option value="RRF">Rank fusion</option></select></div>
+<section id="lists"></section>
+<footer>Green rows indicate abstracts that SciFact marks as relevant for a known development query. Select a title to inspect the abstract. Relevance alone cannot establish whether a claim is true.</footer>
+</main>
+<dialog id="detail"><button id="close">Close</button><small id="docid"></small><h3></h3><p id="rankdetail"></p><small>Highlighted words also occur in the query.</small><p id="abstract"></p></dialog>
+<script>
+const $=s=>document.querySelector(s)
+const el=(tag,text,cls)=>{let n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+let last=null
+function show(id){
+ let doc=last.docs[id]
+ $('#docid').textContent='Document '+id
+ $('h3').textContent=doc.title
+ $('#rankdetail').textContent=Object.entries(doc.ranks).map(([key,value])=>key+' '+(value?'#'+value:'outside top 100')).join('   /   ')
+ let p=$('#abstract')
+ p.replaceChildren()
+ for(let t of doc.abstract.split(/(\d+(?:\.\d+)+|[\p{L}\p{N}]+)/gu)){
+   p.append(last.words.includes(t.toLowerCase())?el('mark',t):document.createTextNode(t))
+ }
+ $('#detail').showModal()
+}
+$('#close').onclick=()=>$('#detail').close()
+function paint(){
+ $('#lists').replaceChildren()
+ if(!last)return
+ let mode=$('#view').value
+ for(let [key,title] of [['BM25','BM25'],['MiniLM','MiniLM'],['RRF','Rank fusion']]){
+  if(mode!=='all'&&mode!==key)continue
+  let col=el('div',''), top=el('div','','top')
+  top.append(el('h2',title),el('small',last.ms[key].toFixed(1)+' ms'))
+  col.append(top)
+  last.rankings[key].forEach((id,i)=>{
+    let doc=last.docs[id],hit=last.relevant.includes(id)
+    let row=el('button','','paper'+(hit?' hit':'')),txt=el('div','')
+    txt.append(el('strong',doc.title),el('small','ID '+id+'  /  '+doc.scores[key].toFixed(4)+(hit?'  /  Relevant':'')))
+    row.append(el('span',String(i+1).padStart(2,'0'),'num'),txt)
+    row.onclick=()=>show(id)
+    col.append(row)
+  })
+  if(!last.rankings[key].length) col.append(el('p','No matching terms in the index.'))
+  $('#lists').append(col)
+ }
+}
+$('#view').onchange=paint
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ let query=$('#q').value.trim()
+ $('#search').disabled=true
+ $('#status').textContent='Searching…'
+ last=null
+ paint()
+ try{
+   let r=await fetch('/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query})})
+   let data=await r.json()
+   if(!r.ok) throw Error(data.error)
+   last=data
+   $('#status').textContent=(data.qid?'Query '+data.qid+'   /   Relevant document IDs '+data.relevant.join(', '):'Custom claim. Relevance labels are unavailable.')+(data.truncated?'  MiniLM used the first 256 tokens.':'')
+   paint()
+ }catch(error){$('#status').textContent=error.message}
+ finally{$('#search').disabled=false}
+}
+fetch('/examples').then(r=>r.json()).then(qs=>{
+ for(let [id,label] of [['1387','eRNAs'],['1156','DESMOND'],['469','Glial calcium waves']]){
+  let b=el('button',label)
+  b.onclick=()=>{if(!$('#search').disabled){$('#q').value=qs[id];$('form').requestSubmit()}}
+  $('#examples').append(b)
+ }
+})
+</script>
+</html>

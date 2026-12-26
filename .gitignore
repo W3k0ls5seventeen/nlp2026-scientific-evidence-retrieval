@@ -25,3 +25,7 @@ checkpoints/
 Thumbs.db
 .idea/
 .vscode/
+
+# Keep the midterm slide decks and their builders local.
+/Phase2/**/Team25_Milestone_Slides*.pdf
+/Phase2/build_slides*.py
