@@ -26,6 +26,12 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Keep the midterm slide decks and their builders local.
-/Phase2/**/Team25_Milestone_Slides*.pdf
-/Phase2/build_slides*.py
+# Personal translations and their builders stay on this computer.
+/Phase2/zh-CN/
+/Phase2/build_zh.py
+/Phase2/build_slides_zh.py
+/Phase2/report_tables_zh.py
+
+# Older local copies. The submission tree now lives at the repository root.
+/Phase1/Project_Proposal.pdf
+/Phase2/NLP2026_Team25_Demo/

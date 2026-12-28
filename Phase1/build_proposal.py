@@ -15,7 +15,7 @@ from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parent
 SOURCE = ROOT / "Proposal.md"
-OUTPUT = ROOT / "Project_Proposal.pdf"
+OUTPUT = ROOT.parent / "NLP2026_Team25_Demo" / "Phase1" / "Team25_Proposal.pdf"
 
 
 def inline(text):
@@ -26,6 +26,7 @@ def inline(text):
 
 
 def build():
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     text = SOURCE.read_text(encoding="utf-8")
     styles = {
         "title": ParagraphStyle("title", fontName="Times-Bold", fontSize=18, leading=20, spaceAfter=8),

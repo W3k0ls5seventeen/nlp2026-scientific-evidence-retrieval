@@ -1,8 +1,8 @@
 # Team 25 midterm milestone
 
-Tianhang Wang (2311601) · NLP 2026 Track B · 16 December 2026
+Tianhang Wang (2311601), NLP 2026 Track B, 16 December 2026
 
-[English report](NLP2026_Team25_Demo/Phase2/Team25_Milestone.pdf) · [中文报告](zh-CN/Team25_Milestone_zh-CN.pdf) · [Recorded results](results/summary.json)
+[Midterm report](../NLP2026_Team25_Demo/Phase2/Team25_Milestone.pdf) / [Progress slides](../NLP2026_Team25_Demo/Phase2/Team25_Milestone_Slides.pdf) / [Recorded results](results/summary.json)
 
 ## Run the demo
 
@@ -21,6 +21,16 @@ After setup, run just the last command. Wait for the ready message, then open [t
 Choose **Glial calcium waves** to reproduce the report screenshot. Click the green paper in the MiniLM column to read the abstract and compare its ranks (16, 2, 2). **eRNAs** shows a paper entering the top ten after fusion (13, 12, 8). **DESMOND** shows one dropping out (5, 40, 13). The demo applies SciFact labels after ranking. For new claims, open the abstracts to inspect the evidence yourself.
 
 If Hugging Face is unreachable, use `Phase2/assets.py --mirror` to obtain the model from ModelScope. The original run used the [BEIR SciFact archive](https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip) and [ModelScope](https://www.modelscope.cn/models/sentence-transformers/all-MiniLM-L6-v2) files matching the [MiniLM snapshot](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41). The download script checks every SHA-256 in `sha256.json`. A mismatch stops execution. The original BEIR archive also matched the [published MD5](https://github.com/beir-cellar/beir#-available-datasets). The directories `data` and `models` at the repository root contain local resources and caches. All retrieval and evaluation after setup runs offline.
+
+## Replay the progress talk
+
+1. Choose **DESMOND** (query 1156) and open the fifth BM25 result. The panel shows document 12584053 at ranks 5, 40 and 13. Only the keyword list displays the paper in its first ten results.
+2. To try the other claim about that study, paste the original query 1158 exactly as it appears in SciFact, including its wording.
+
+   > The DESMOND program demonstrates no significant impact on lifestyles outcomes.
+
+   Open the first BM25 result. The same paper now ranks 1, 77 and 5. The score needed for tenth place changes with the query.
+3. Run `python Phase2/slide_results.py` to reproduce the scores, the hit counts for results 1 through 10, and the breakdown of the 31 misses using only Python and the recorded development rankings. The script counts each query once at each cutoff if any relevant document appears. Comparing all three lists means inspecting more results than reading a single list.
 
 ## Check the published results or repeat the experiments
 
@@ -55,16 +65,16 @@ The BM25 implementation uses unique lowercase query terms, document term frequen
 
 The primary comparison uses the proposal defaults. The sensitivity analysis varies the RRF constant over 20, 60 and 100 and candidate depth over 50 and 100. The best development setting is a candidate for a future frozen run. For the 95% intervals the script resamples paired query differences 1,000 times with NumPy seed 42. These intervals describe the sampled queries and do not account for related claims sharing evidence documents.
 
-## Rebuild the reports
+## Rebuild the English PDFs
 
-On Windows with Arial, Georgia and Microsoft YaHei installed, run the following from the repository root. The builders use the saved results and `Phase2/demo.png`. The PDFs can be regenerated without downloading model weights.
+Use Windows with Arial and Georgia installed. Run these commands from the repository root. The builders use the archived development results and two local browser captures, `demo.png` and `desmond.png`. No model download is needed to rebuild the PDFs.
 
 ```powershell
 python -m pip install reportlab==4.4.9
 python Phase2/build_report.py
-python Phase2/build_zh.py
+python Phase2/build_slides.py
 ```
 
-Edit the narrative in the two builders, shared table data in `report_tables.py` and page layout in `layout.py`. The narrative describes the archived experiment. If you replace the results, check the examples and interpretation against your new run.
+The output folder is `NLP2026_Team25_Demo/Phase2/`. Edit the narrative in the two builders. The report uses `report_tables.py` and the slides use `slide_results.py` and `slide_layout.py`. Both use `layout.py`. If you repeat the experiments, check any written examples against the new results.
 
-OpenAI Codex helped design the system, wrote code, ran the experiments and browser checks, and drafted the reports. The reports identify the external research, dataset and pretrained encoder.
+OpenAI Codex helped design the system, wrote code, ran experiments and browser checks, and drafted the report and progress slides. The report identifies the external research, dataset and pretrained encoder.

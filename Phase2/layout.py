@@ -12,7 +12,7 @@ import json
 import os
 
 BASE = Path(__file__).resolve().parent
-OUT = BASE / "NLP2026_Team25_Demo" / "Phase2"
+OUT = BASE.parent / "NLP2026_Team25_Demo" / "Phase2"
 OUT.mkdir(parents=True, exist_ok=True)
 DATA = BASE / "results"
 run = json.loads((DATA / "summary.json").read_text())
